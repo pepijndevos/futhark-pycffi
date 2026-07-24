@@ -27,7 +27,9 @@ class Futhark(object):
     Entrypoints return arrays as raw C types.
     Use `from_futhark` to convert to Numpy arrays.
     """
-    def __init__(self, mod, interactive=False, device=None, platform=None, profiling=False, tuning=None, cache_file_path=None):
+    def __init__(self, mod, interactive=False, device=None, platform=None,
+                 profiling=False, tuning=None, cache_file_path=None,
+                 build_options=None):
         self.lib = mod.lib
         self.ffi = mod.ffi
         conf = mod.lib.futhark_context_config_new()
@@ -48,6 +50,10 @@ class Futhark(object):
         if tuning:
             for (k, v) in tuning.items():
                 mod.lib.futhark_context_config_set_tuning_param(self.conf, k.encode("ascii"), v)
+
+        if build_options:
+            for option in build_options:
+                mod.lib.futhark_context_config_add_build_option(self.conf, option.encode("ascii"))
 
         if cache_file_path:
             mod.lib.futhark_context_config_set_cache_file(self.conf, cache_file_path.encode("ascii"))
