@@ -8,7 +8,7 @@ on:
 
 jobs:
   test-c:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
@@ -84,7 +84,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v2
       with:
-        python-version: 3.9
+        python-version: 3.13
 
     - name: Build distribution
       run: |

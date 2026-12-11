@@ -102,3 +102,9 @@ venv.bak/
 
 # mypy
 .mypy_cache/
+
+# Futhark stuff
+*.c
+*.o
+*.h
+*.json
