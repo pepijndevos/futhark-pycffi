@@ -1,10 +1,12 @@
 import unittest
 
+import numpy as np
+from numpy.testing import assert_array_equal
+
+# isort: off
 import _test
 import _test_badconsts
-import numpy as np
-from numpy.random import random
-from numpy.testing import assert_array_equal
+# isort: on
 
 from futhark_ffi import Futhark
 from futhark_ffi.compat import FutharkCompat
@@ -64,9 +66,32 @@ class TestFFI(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.fut.test9(np.arange(4))
 
+    def test_tuple_input(self):
+        self.assertEqual(self.fut.test11((1.5, 2)), 3.5)
+        self.assertEqual(self.fut.test11([1.5, 2]), 3.5)
+
+    def test_tuple_input_array(self):
+        self.assertEqual(self.fut.test12((np.arange(5), 10)), 20)
+        # An element may also be a value returned by an entry point.
+        self.assertEqual(self.fut.test12((self.fut.test3(np.arange(4)), 0)), 10)
+
+    def test_tuple_input_nested(self):
+        self.assertEqual(self.fut.test13(((1, 2), True)), 1)
+        self.assertEqual(self.fut.test13(((1, 2), False)), 2)
+
+    def test_tuple_input_wrong_length(self):
+        with self.assertRaises(ValueError):
+            self.fut.test11((1.5,))
+        with self.assertRaises(ValueError):
+            self.fut.test13(((1, 2, 3), True))
+
     def test_issue25(self):
         with self.assertRaises(ValueError):
             self.fut.from_futhark(self.fut.issue25(np.arange(10,dtype=np.int32)))
+
+    def test_scalar_result_error(self):
+        with self.assertRaises(ValueError):
+            self.fut.issue25_scalar(np.arange(10,dtype=np.int32))
 
 class TestCompat(unittest.TestCase):
     def setUp(self):
@@ -109,6 +134,13 @@ class TestCompat(unittest.TestCase):
     def test_error(self):
         with self.assertRaises(ValueError):
             self.fut.test9(np.arange(4))
+
+    def test_tuple_input(self):
+        self.assertEqual(self.fut.test11((1.5, 2)), 3.5)
+
+    def test_tuple_input_gettable(self):
+        arr = self.fut.test3(np.arange(4))
+        self.assertEqual(self.fut.test12((arr, 0)), 10)
 
     def test_bad_consts(self):
         self.assertRaises(Exception, Futhark, _test_badconsts)

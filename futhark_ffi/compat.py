@@ -1,15 +1,24 @@
-from functools import partial, wraps
+from functools import wraps
 
 from futhark_ffi import Futhark
 
 
-class Gettable(object):
+class Gettable:
     def __init__(self, fh, futdata):
         self.fh = fh
         self.futdata = futdata
 
     def get(self):
         return self.fh.from_futhark(self.futdata)
+
+
+def _unwrap(arg):
+    "Replace Gettables by their Futhark values, also inside tuples."
+    if isinstance(arg, Gettable):
+        return arg.futdata
+    if isinstance(arg, (tuple, list)):
+        return type(arg)(_unwrap(x) for x in arg)
+    return arg
 
 class FutharkCompat(Futhark):
     """
@@ -18,30 +27,17 @@ class FutharkCompat(Futhark):
     For compatibility with PyOpenCL
     """
 
-    def make_wrapper(self, ff):
-        wrapper = Futhark.make_wrapper(self,ff)
+    def make_wrapper(self, name, ep):
+        wrapper = Futhark.make_wrapper(self, name, ep)
+
+        def wrap(r):
+            return Gettable(self, r) if isinstance(r, self.ffi.CData) else r
 
         @wraps(wrapper)
         def subwrapper(*args):
-            uwargs = []
-            for arg in args:
-                if hasattr(arg, 'futdata'):
-                    uwargs.append(arg.futdata)
-                else:
-                    uwargs.append(arg)
-            res = wrapper(*uwargs)
-            wrres = []
-            try:
-                for r in res:
-                    if isinstance(r, self.ffi.CData):
-                        wrres.append(Gettable(self, r))
-                    else:
-                        wrres.append(r)
-                return tuple(wrres)
-            except TypeError:
-                if isinstance(res, self.ffi.CData):
-                    return Gettable(self, res)
-                else:
-                    return res
+            res = wrapper(*[_unwrap(arg) for arg in args])
+            if isinstance(res, tuple):
+                return tuple(wrap(r) for r in res)
+            return wrap(res)
 
         return subwrapper
